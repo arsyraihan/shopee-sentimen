@@ -1,9 +1,3 @@
-# Dataset ulasan tidak disebarkan (lihat README). Notebook membuatnya sendiri saat dijalankan.
-data/ulasan_mentah.csv
-data/ulasan_berlabel.csv
-data/ulasan_bersih.csv
-reports/cek_label_manual.csv
-
 __pycache__/
 .ipynb_checkpoints/
 *.pyc

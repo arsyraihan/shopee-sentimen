@@ -8,7 +8,7 @@ Metode: preprocessing teks → TF-IDF (unigram + bigram) → Logistic Regression
 
 Pasang dependensi: `pip install -r requirements.txt`.
 
-Dataset ulasan (`data/ulasan_*.csv` dan `reports/cek_label_manual.csv`) tidak ikut di repositori ini. Saat notebook dijalankan pertama kali, file-file itu dibuat otomatis (ulasan diambil ulang dari Play Store, jadi isinya bisa sedikit berbeda dari hasil yang dilaporkan). Model terlatih, metrik, dan laporan sudah ada di repositori sehingga web demo bisa langsung dijalankan.
+Dataset ulasan sudah ada di folder `data/`, jadi notebook tidak mengambil ulang dari Play Store kecuali `AMBIL_ULANG = True`.
 
 1. Buka `sentimen_shopee.ipynb` (Jupyter atau VS Code).
 2. Jalankan semua sel dari atas ke bawah (Run All). Output tersimpan di notebook, jadi hasilnya juga bisa langsung dilihat tanpa menjalankan ulang.
@@ -42,4 +42,4 @@ Buka `http://127.0.0.1:5000`. Selain prediksi, halaman menampilkan kata yang dis
 - Data hanya berasal dari satu aplikasi (Shopee Indonesia di Google Play Store).
 - Ulasan campuran (misalnya "bagus tapi sering lemot") sulit diklasifikasikan ke dua kelas.
 - Persentase di web adalah keyakinan model, bukan akurasi. Akurasi dilaporkan dari data uji di `models/metrics.json`.
-- `google-play-scraper` adalah library tidak resmi dan bisa berhenti bekerja bila Play Store berubah. Karena itu data disimpan sekali ke CSV. Dataset mentah tidak untuk disebarkan.
+- `google-play-scraper` adalah library tidak resmi dan bisa berhenti bekerja bila Play Store berubah. Karena itu data disimpan sekali ke CSV. Data ulasan bersumber dari Google Play Store (aplikasi Shopee Indonesia, diambil 2026-12-20) dan dibagikan di repositori ini untuk keperluan tugas kuliah.
