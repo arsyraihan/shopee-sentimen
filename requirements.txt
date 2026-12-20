@@ -1,0 +1,11 @@
+google-play-scraper
+pandas
+scikit-learn
+Sastrawi
+matplotlib
+joblib
+jupyter
+fastapi
+uvicorn
+jinja2
+python-multipart

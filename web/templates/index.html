@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis Sentimen Ulasan Shopee</title>
+<style>
+  :root {
+    --tinta: #15171f; --kertas: #f2f3f7; --putih: #ffffff; --redup: #5d6270; --garis: #d9dce5;
+    --biru: #2c3fd4; --biru-gelap: #2132a8;
+    --pos: #0b8f70; --pos-teks: #08705a; --pos-muda: #ddf3ec;
+    --neg: #d9402b; --neg-teks: #b22f1c; --neg-muda: #fbe3de;
+    --judul: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Segoe UI", system-ui, sans-serif;
+    --isi: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--kertas); color: var(--tinta); font-family: var(--isi); line-height: 1.55; }
+  :focus-visible { outline: 3px solid var(--biru); outline-offset: 2px; }
+
+  .halaman { max-width: 1180px; margin: 0 auto; padding: 48px 28px 56px;
+             display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 56px; align-items: start; }
+
+  /* kolom kiri */
+  h1 { margin: 0; font-family: var(--judul); font-weight: 700; font-stretch: condensed;
+       font-variation-settings: "wdth" 75; font-size: clamp(36px, 5vw, 58px); line-height: 1.02; letter-spacing: -.01em; }
+  .pengantar { margin: 14px 0 28px; max-width: 46ch; color: var(--redup); font-size: 17px; }
+
+  textarea { display: block; width: 100%; min-height: 150px; resize: vertical; padding: 18px 20px;
+             font: 18px/1.55 var(--isi); color: var(--tinta); background: var(--putih);
+             border: 2px solid var(--tinta); border-radius: 14px; }
+  textarea::placeholder { color: #8b90a0; }
+  textarea:focus-visible { outline: 3px solid var(--biru); outline-offset: 2px; }
+  .aksi { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
+  .hitung { font-size: 14px; color: var(--redup); font-variant-numeric: tabular-nums; }
+  button.analisis { font: 600 16px var(--isi); color: #fff; background: var(--biru); border: 0; border-radius: 999px;
+                    padding: 13px 30px; cursor: pointer; transition: background .15s; }
+  button.analisis:hover { background: var(--biru-gelap); }
+
+  .contoh { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--garis); }
+  .contoh li { border-bottom: 1px solid var(--garis); }
+  .contoh button { width: 100%; text-align: left; font: 15px var(--isi); color: var(--redup); background: none;
+                   border: 0; padding: 10px 2px; cursor: pointer; }
+  .contoh button:hover { color: var(--biru); }
+  .contoh-judul { margin: 28px 0 8px; font-size: 14px; font-weight: 600; }
+
+  .pesan { margin-top: 18px; padding: 12px 16px; border-left: 4px solid var(--neg); background: var(--neg-muda);
+           color: var(--neg-teks); font-weight: 600; }
+
+  .hasil { margin-top: 40px; padding-top: 28px; border-top: 2px solid var(--tinta); }
+  .hasil .kepala { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .hasil .label { font-family: var(--judul); font-weight: 700; font-variation-settings: "wdth" 75; font-stretch: condensed;
+                  font-size: clamp(56px, 8vw, 88px); line-height: 1; letter-spacing: -.01em; }
+  .hasil[data-label="Positif"] .label { color: var(--pos-teks); }
+  .hasil[data-label="Negatif"] .label { color: var(--neg-teks); }
+  .hasil .yakin { color: var(--redup); font-size: 16px; }
+
+  .skala { position: relative; margin: 22px 0 8px; height: 16px; display: flex; border-radius: 999px; overflow: hidden; }
+  .skala .kiri { flex: 1; background: var(--neg-muda); }
+  .skala .kanan { flex: 1; background: var(--pos-muda); }
+  .penanda { position: absolute; top: -6px; left: var(--pos); width: 6px; height: 28px; margin-left: -3px;
+             background: var(--tinta); border-radius: 3px; border: 2px solid var(--kertas); box-sizing: content-box;
+             animation: geser .9s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes geser { from { left: 50%; } }
+  @media (prefers-reduced-motion: reduce) { .penanda { animation: none; } }
+  .ujung { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ujung .n { color: var(--neg-teks); }
+  .ujung .p { color: var(--pos-teks); }
+
+  .teks-sorot { margin: 26px 0 8px; font-size: 20px; line-height: 2; }
+  .teks-sorot span { padding: 2px 3px; border-radius: 5px; }
+  .teks-sorot .pos { background: rgba(11, 143, 112, var(--a)); }
+  .teks-sorot .neg { background: rgba(217, 64, 43, var(--a)); }
+  .teks-sorot .netral { color: #7b8090; }
+  .catatan { font-size: 14px; color: var(--redup); max-width: 60ch; }
+
+  /* kolom kanan */
+  .panel { background: var(--putih); border-radius: 20px; padding: 8px 30px; }
+  .bagian { padding: 26px 0; }
+  .bagian + .bagian { border-top: 1px solid var(--garis); }
+  .bagian h2 { margin: 0 0 16px; font-size: 16px; font-weight: 700; }
+
+  .angka { display: flex; gap: 36px; margin-bottom: 22px; }
+  .angka b { display: block; font-family: var(--judul); font-variation-settings: "wdth" 75; font-stretch: condensed;
+             font-size: 46px; line-height: 1; font-weight: 700; }
+  .angka span { font-size: 14px; color: var(--redup); }
+
+  .cm { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 6px; align-items: stretch; }
+  .cm .kol { font-size: 13px; color: var(--redup); text-align: center; align-self: end; padding-bottom: 2px; }
+  .cm .baris { font-size: 13px; color: var(--redup); align-self: center; }
+  .cm .sel { border-radius: 8px; padding: 16px 8px; text-align: center; }
+  .cm .sel b { display: block; font-family: var(--judul); font-variation-settings: "wdth" 75; font-stretch: condensed;
+               font-size: 36px; line-height: 1.05; font-weight: 700; }
+  .cm .sel span { font-size: 13px; }
+  .cm .benar { background: rgba(44, 63, 212, var(--a)); }
+  .cm .keliru { background: rgba(217, 64, 43, var(--a)); }
+  .ket-cm { margin: 12px 0 0; font-size: 13px; color: var(--redup); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 22px; }
+  th, td { padding: 8px 0; text-align: right; border-bottom: 1px solid var(--garis); font-variant-numeric: tabular-nums; }
+  th { font-weight: 600; color: var(--redup); font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+
+  .awan { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 20px; }
+  .awan.pos span { color: var(--pos-teks); }
+  .awan.neg span { color: var(--neg-teks); }
+  .awan span { font-family: var(--judul); font-weight: 700; line-height: 1.25; }
+  .awan-judul { margin: 0 0 8px; font-size: 14px; color: var(--redup); }
+
+  footer { grid-column: 1 / -1; padding-top: 8px; font-size: 14px; color: var(--redup); }
+
+  @media (max-width: 900px) {
+    .halaman { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 32px 18px 40px; }
+    .panel { padding: 4px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="halaman">
+
+  <main>
+    <h1>Analisis Sentimen Ulasan Shopee</h1>
+    <p class="pengantar">Ketik satu ulasan berbahasa Indonesia. Model memperkirakan apakah ulasan itu positif atau negatif.</p>
+
+    <form method="post">
+      <textarea id="teks" name="teks" maxlength="{{ batas }}" aria-label="Teks ulasan"
+                placeholder="Contoh: barangnya bagus, tapi pengirimannya lama">{{ teks }}</textarea>
+      <div class="aksi">
+        <span class="hitung"><span id="jumlah">0</span> dari {{ batas }} karakter</span>
+        <button class="analisis" type="submit">Analisis ulasan</button>
+      </div>
+    </form>
+
+    {% if pesan %}<div class="pesan" role="alert">{{ pesan }}</div>{% endif %}
+
+    {% if hasil %}
+    <section class="hasil" data-label="{{ hasil.label }}" aria-live="polite">
+      <div class="kepala">
+        <strong class="label">{{ hasil.label }}</strong>
+        <span class="yakin">Keyakinan model {{ "%.0f"|format(hasil.yakin * 100) }}%</span>
+      </div>
+      <div class="skala" role="img" aria-label="Peluang positif {{ '%.0f'|format(hasil.p_pos * 100) }} persen">
+        <div class="kiri"></div><div class="kanan"></div>
+        <div class="penanda" style="--pos: {{ '%.1f'|format(hasil.p_pos * 100) }}%"></div>
+      </div>
+      <div class="ujung">
+        <span class="n">{{ "%.0f"|format((1 - hasil.p_pos) * 100) }}% negatif</span>
+        <span class="p">{{ "%.0f"|format(hasil.p_pos * 100) }}% positif</span>
+      </div>
+      <p class="teks-sorot">{% for s in hasil.sorot %}<span class="{{ s.arah }}"{% if s.arah in ('pos', 'neg') %} style="--a: {{ '%.2f'|format(s.alpha) }}" title="Koefisien {{ '%.2f'|format(s.koef) }}"{% endif %}>{{ s.kata }}</span> {% endfor %}</p>
+      <p class="catatan">Hijau menandai kata yang mendorong ke positif, merah ke negatif. Kata abu-abu tidak berpengaruh atau tidak dikenal model. Hanya kata tunggal yang diwarnai; pasangan kata (bigram) ikut dihitung model tetapi tidak ditampilkan.</p>
+    </section>
+    {% endif %}
+
+    <p class="contoh-judul">Contoh ulasan</p>
+    <ul class="contoh">
+      <li><button type="button" data-t="Barang bagus, pengiriman cepat, penjual ramah. Sangat puas!">Barang bagus, pengiriman cepat, penjual ramah. Sangat puas!</button></li>
+      <li><button type="button" data-t="Promo banyak dan ongkir murah, belanja jadi hemat">Promo banyak dan ongkir murah, belanja jadi hemat</button></li>
+      <li><button type="button" data-t="Banyak iklan, sangat mengganggu">Banyak iklan, sangat mengganggu</button></li>
+      <li><button type="button" data-t="Barang tidak sesuai deskripsi dan pengembalian dana dipersulit">Barang tidak sesuai deskripsi dan pengembalian dana dipersulit</button></li>
+      <li><button type="button" data-t="bagus tapi sering lemot">bagus tapi sering lemot</button></li>
+    </ul>
+  </main>
+
+  <aside class="panel">
+    <section class="bagian">
+      <h2>Kinerja pada {{ cm.total }} ulasan uji</h2>
+      <div class="angka">
+        <div><b>{{ "%.1f"|format(metrik.accuracy * 100)|replace('.', ',') }}%</b><span>Accuracy</span></div>
+        <div><b>{{ "%.1f"|format(metrik.macro_f1 * 100)|replace('.', ',') }}%</b><span>Macro-F1</span></div>
+      </div>
+
+      <div class="cm" role="table" aria-label="Confusion matrix">
+        <span></span><span class="kol">Diprediksi {{ cm.kelas[0]|lower }}</span><span class="kol">Diprediksi {{ cm.kelas[1]|lower }}</span>
+        {% for baris in cm.baris %}
+          <span class="baris">{{ cm.kelas[loop.index0] }} asli</span>
+          {% for s in baris %}
+          <div class="sel {{ 'keliru' if s.salah else 'benar' }}" style="--a: {{ '%.2f'|format(0.10 + 0.55 * s.intensitas) }}">
+            <b>{{ s.jumlah }}</b><span>{{ "%.0f"|format(s.persen) }}%</span>
+          </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      <p class="ket-cm">Biru: tebakan tepat. Merah: tebakan keliru. Persen dihitung per kelas asli.</p>
+
+      <table>
+        <tr><th>Kelas</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+        {% for nama, m in metrik.per_kelas.items() %}
+        <tr><td>{{ nama }}</td><td>{{ "%.3f"|format(m["precision"]) }}</td><td>{{ "%.3f"|format(m["recall"]) }}</td><td>{{ "%.3f"|format(m["f1-score"]) }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section class="bagian">
+      <h2>Kata yang paling memengaruhi model</h2>
+      {% for judul, daftar, kls in [("Mendorong ke positif", kata_pos, "pos"), ("Mendorong ke negatif", kata_neg, "neg")] %}
+      <p class="awan-judul">{{ judul }}</p>
+      <div class="awan {{ kls }}">
+        {% for k, c in daftar %}<span style="font-size: {{ '%.0f'|format(14 + 12 * (c|abs / kata_maks)) }}px" title="Koefisien {{ '%.2f'|format(c) }}">{{ k }}</span>{% endfor %}
+      </div>
+      {% endfor %}
+    </section>
+  </aside>
+
+  <footer>Label dilatih dari rating ulasan Play Store; hasil prediksi berupa perkiraan.</footer>
+</div>
+
+<script>
+  var kotak = document.getElementById("teks"), jumlah = document.getElementById("jumlah");
+  function hitung() { jumlah.textContent = kotak.value.length; }
+  kotak.addEventListener("input", hitung); hitung();
+  document.querySelectorAll(".contoh button").forEach(function (b) {
+    b.addEventListener("click", function () { kotak.value = b.dataset.t; hitung(); kotak.focus(); });
+  });
+</script>
+</body>
+</html>
